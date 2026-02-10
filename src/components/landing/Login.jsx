@@ -20,7 +20,7 @@ const LoginPage = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/login/', {
+      const response = await fetch('https://gen-ai-backend-xi.vercel.app/api/login/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -35,6 +35,7 @@ const LoginPage = () => {
         localStorage.setItem('access_token', data.access);
         localStorage.setItem('refresh_token', data.refresh);
         localStorage.setItem('username', data.username);
+        localStorage.setItem('user', JSON.stringify(data.user));
         
         // 2. Trigger success toast
         toast.success('Login Successful!');

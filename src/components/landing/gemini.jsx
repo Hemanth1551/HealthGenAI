@@ -18,6 +18,30 @@ const GeminiChat = () => {
   const [username, setUsername] = useState("");
   const [isDarkMode, setIsDarkMode] = useState(true);
 
+  // --- LOGIC FIX START: Correcting User Data Retrieval ---
+  useEffect(() => {
+    // 1. Target the 'user' key which contains the JSON object, not the 'username' string
+    const userString = localStorage.getItem('user'); 
+    
+    if (userString) {
+      try {
+        // 2. Parse the JSON string into an object
+        const userData = JSON.parse(userString);
+        
+        // 3. Set the username from the object property
+        if (userData && userData.username) {
+          setUsername(userData.username);
+        }
+      } catch (error) {
+        console.error("JSON Error:", error);
+        // Fallback: If parse fails, try to use 'username' as a plain string
+        const fallbackName = localStorage.getItem('username');
+        if (fallbackName) setUsername(fallbackName);
+      }
+    }
+  }, []);
+  // --- LOGIC FIX END ---
+
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 1024) {
@@ -94,11 +118,6 @@ const GeminiChat = () => {
     }, 1500);
   };
 
-  useEffect(() => {
-    const user = localStorage.getItem('username');
-    if (user) setUsername(user);
-  }, []);
-
   return (
     <div className={`flex h-[100dvh] transition-colors duration-300 ${isDarkMode ? 'bg-[#131314] text-[#e3e3e3]' : 'bg-[#f0f2f5] text-[#1f1f1f]'} font-sans overflow-hidden w-full relative`}>
       <style>{`
@@ -170,7 +189,7 @@ const GeminiChat = () => {
                <div className={`mt-4 p-2 rounded-2xl ${isDarkMode ? 'bg-[#1a1b1c]' : 'bg-gray-100'}`}>
                   <div className="flex items-center gap-3 px-2 py-2">
                     <div className="w-8 h-8 rounded-full bg-blue-500 flex-shrink-0 flex items-center justify-center text-white font-bold text-xs">
-                      {username ? username[0].toUpperCase() : 'H'}
+                      {username ? username[0].toUpperCase() : 'U'}
                     </div>
                     <div className="flex-grow overflow-hidden">
                       <p className="text-sm font-medium truncate">{username || 'User'}</p>
@@ -199,48 +218,46 @@ const GeminiChat = () => {
             </div>
           </div>
           <div onClick={() => navigate('/profile')} className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-purple-500 overflow-hidden border-2 border-[#131314]">
-              <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Hemanth" alt="user" />
+              <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`} alt="user" />
           </div>
         </header>
 
-        {/* Scroll area adjusted for mobile */}
         <div ref={scrollRef} className="flex-grow overflow-y-auto no-scrollbar px-4 pt-4 pb-32 lg:pb-40 space-y-6 lg:space-y-8">
-           {messages.length === 0 ? (
-             <div className="max-w-[800px] mx-auto text-center mt-12 lg:mt-20 px-4">
-                <h1 className="animate-reveal text-3xl lg:text-5xl font-medium mb-2 bg-gradient-to-r from-blue-400 via-purple-400 to-red-400 bg-clip-text text-transparent">
-                  Hello, {username || 'Hemanth'}
-                </h1>
-                <p className={`animate-reveal [animation-delay:200ms] text-2xl lg:text-4xl ${isDarkMode ? 'text-[#444746]' : 'text-gray-400'} font-medium`}>How can I help you today?</p>
-             </div>
-           ) : (
-             <div className="max-w-[800px] mx-auto w-full flex flex-col gap-6 lg:gap-10">
-               {messages.map((msg, i) => (
-                 <div key={i} className={`flex gap-3 lg:gap-5 ${msg.role === 'user' ? 'flex-row-reverse self-end' : 'self-start w-full'}`}>
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${msg.role === 'user' ? 'bg-blue-600 shadow-lg' : 'bg-transparent'}`}>
-                      {msg.role === 'bot' ? ( <img src={img} alt="logo" className="w-[15px] h-[15px] object-contain shrink-0" /> ) : ( <span className="text-xs font-bold w-[15px] flex justify-center shrink-0">H</span> )}
-                    </div>
-                    <div className={`leading-relaxed text-sm lg:text-md pt-1 whitespace-pre-wrap max-w-[85%] lg:max-w-2xl ${msg.role === 'user' ? (isDarkMode ? 'bg-[#282a2c]' : 'bg-gray-200 text-black') : (isDarkMode ? 'text-[#e3e3e3]' : 'text-gray-800')} px-4 py-3 rounded-2xl shadow-sm`}>
-                      {msg.content}
-                    </div>
+            {messages.length === 0 ? (
+              <div className="max-w-[800px] mx-auto text-center mt-12 lg:mt-20 px-4">
+                 <h1 className="animate-reveal text-3xl lg:text-5xl font-medium mb-2 bg-gradient-to-r from-blue-400 via-purple-400 to-red-400 bg-clip-text text-transparent">
+                   Hello, {username || 'User'}
+                 </h1>
+                 <p className={`animate-reveal [animation-delay:200ms] text-2xl lg:text-4xl ${isDarkMode ? 'text-[#444746]' : 'text-gray-400'} font-medium`}>How can I help you today?</p>
+              </div>
+            ) : (
+              <div className="max-w-[800px] mx-auto w-full flex flex-col gap-6 lg:gap-10">
+                {messages.map((msg, i) => (
+                  <div key={i} className={`flex gap-3 lg:gap-5 ${msg.role === 'user' ? 'flex-row-reverse self-end' : 'self-start w-full'}`}>
+                     <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${msg.role === 'user' ? 'bg-blue-600 shadow-lg' : 'bg-transparent'}`}>
+                       {msg.role === 'bot' ? ( <img src={img} alt="logo" className="w-[15px] h-[15px] object-contain shrink-0" /> ) : ( <span className="text-xs font-bold w-[15px] flex justify-center shrink-0">{username ? username[0].toUpperCase() : 'U'}</span> )}
+                     </div>
+                     <div className={`leading-relaxed text-sm lg:text-md pt-1 whitespace-pre-wrap max-w-[85%] lg:max-w-2xl ${msg.role === 'user' ? (isDarkMode ? 'bg-[#282a2c]' : 'bg-gray-200 text-black') : (isDarkMode ? 'text-[#e3e3e3]' : 'text-gray-800')} px-4 py-3 rounded-2xl shadow-sm`}>
+                       {msg.content}
+                     </div>
+                  </div>
+                ))}
+                {isLoading && (
+                 <div className="flex gap-3 lg:gap-5 self-start w-full animate-pulse mt-4">
+                   <div className="loading-star-container shrink-0 flex items-center justify-center relative w-8 h-8">
+                     <div className="star-spinner absolute inset-0"></div>
+                     <img src={img} alt="logo" className="w-4 h-4 object-contain relative z-10" />
+                   </div>
+                   <div className="space-y-2 w-full pt-2">
+                     <div className={`h-4 ${isDarkMode ? 'bg-[#1e1f20]' : 'bg-gray-200'} rounded w-3/4`}></div>
+                     <div className={`h-4 ${isDarkMode ? 'bg-[#1e1f20]' : 'bg-gray-200'} rounded w-1/2`}></div>
+                   </div>
                  </div>
-               ))}
-               {isLoading && (
-                <div className="flex gap-3 lg:gap-5 self-start w-full animate-pulse mt-4">
-                  <div className="loading-star-container shrink-0 flex items-center justify-center relative w-8 h-8">
-                    <div className="star-spinner absolute inset-0"></div>
-                    <img src={img} alt="logo" className="w-4 h-4 object-contain relative z-10" />
-                  </div>
-                  <div className="space-y-2 w-full pt-2">
-                    <div className={`h-4 ${isDarkMode ? 'bg-[#1e1f20]' : 'bg-gray-200'} rounded w-3/4`}></div>
-                    <div className={`h-4 ${isDarkMode ? 'bg-[#1e1f20]' : 'bg-gray-200'} rounded w-1/2`}></div>
-                  </div>
-                </div>
-              )}
-             </div>
-           )}
+               )}
+              </div>
+            )}
         </div>
 
-        {/* Fixed bottom input box */}
         <div className={`absolute bottom-0 left-0 right-0 ${isDarkMode ? 'bg-[#131314]' : 'bg-[#f0f2f5]'} lg:bg-transparent lg:bg-gradient-to-t lg:from-[#131314] lg:via-[#131314] lg:to-transparent pb-4 lg:pb-8 pt-2 lg:pt-10 px-2 lg:px-0 z-20`}>
           <div className="max-w-[850px] w-full mx-auto px-2 lg:px-4">
             <div className={`${isDarkMode ? 'bg-[#1e1f20] focus-within:bg-[#282a2c]' : 'bg-white focus-within:bg-gray-50'} rounded-[24px] lg:rounded-[32px] p-2 transition-all border ${isDarkMode ? 'border-transparent focus-within:border-[#3f3f46]' : 'border-gray-200 focus-within:border-blue-400'} shadow-xl`}>

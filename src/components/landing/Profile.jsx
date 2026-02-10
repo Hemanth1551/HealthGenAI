@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react'; // 1. Added useRef
-import { ArrowLeft, User, Mail, Phone, Lock, CreditCard, Cpu, ShieldCheck, Sun, Moon } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { ArrowLeft, User, Mail, Phone, Lock, CreditCard, Cpu, ShieldCheck, Sun, Moon, LogOut, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
 
@@ -7,35 +7,35 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const [isDarkMode, setIsDarkMode] = useState(true); 
   const [isEditing, setIsEditing] = useState(false);
-  
-  // --- 2. Create the Reference for Auto-Scroll ---
   const securitySectionRef = useRef(null);
 
-  const [userData, setUserData] = useState({
-    username: localStorage.getItem('username') || 'Hemanth',
-    email: 'hemanth@example.com',
-    phone: '+91 9876543210',
-    modelAccess: ['Gemini 1.5 Pro', 'GPT-4o', 'Groq Llama 3']
-  });
-
-  const [newName, setNewName] = useState(userData.username);
+  const [userData, setUserData] = useState(null);
+  const [newName, setNewName] = useState("");
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [otp, setOtp] = useState("");
-  const [showOtpField, setShowOtpField] = useState(false);
 
-  // --- 3. Optimized Toggle with Auto-Scroll ---
+  useEffect(() => {
+    const userString = localStorage.getItem('user');
+    if (userString) {
+      try {
+        const parsedData = JSON.parse(userString);
+        setUserData(parsedData);
+        setNewName(parsedData.username || "");
+      } catch (error) {
+        console.error("Error parsing user data:", error);
+        toast.error("Failed to load profile data");
+      }
+    } else {
+      navigate('/login');
+    }
+  }, [navigate]);
+
   const handleEditToggle = () => {
     const nextState = !isEditing;
     setIsEditing(nextState);
-
     if (nextState) {
-      // Small timeout allows React to render the Lock section before scrolling
       setTimeout(() => {
-        securitySectionRef.current?.scrollIntoView({ 
-          behavior: 'smooth', 
-          block: 'center' 
-        });
+        securitySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 100);
     }
   };
@@ -45,146 +45,187 @@ const ProfilePage = () => {
     setIsEditing(false);
   };
 
-  const handleSendOtp = () => {
-    toast.success("OTP sent to your email!");
-    setShowOtpField(true);
+  const handleLogout = () => {
+    localStorage.clear();
+    toast.success("Logged out successfully");
+    navigate('/login');
   };
 
+  if (!userData) {
+    return (
+      <div className="min-h-screen bg-[#09090b] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${isDarkMode ? 'bg-[#131314] text-[#e3e3e3]' : 'bg-[#f0f2f5] text-[#1f1f1f]'} font-sans p-4 lg:p-10`}>
-      <Toaster />
+    <div className={`min-h-screen transition-all duration-500 ${isDarkMode ? 'bg-[#09090b] text-white' : 'bg-[#f8fafc] text-slate-900'} font-sans p-4 lg:p-10`}>
+      <Toaster position="top-right" />
       
-      <div className="max-w-5xl mx-auto flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate(-1)} className={`p-2 rounded-full ${isDarkMode ? 'hover:bg-[#333537]' : 'hover:bg-gray-200'} transition-colors`}>
-            <ArrowLeft size={24} />
+      {/* Header with Glassmorphism */}
+      <div className="max-w-6xl mx-auto flex items-center justify-between mb-12">
+        <div className="flex items-center gap-6">
+          <button 
+            onClick={() => navigate(-1)} 
+            className={`p-3 rounded-2xl transition-all active:scale-90 ${isDarkMode ? 'bg-[#18181b] hover:bg-[#27272a] border border-white/5' : 'bg-white hover:bg-slate-100 border border-slate-200 shadow-sm'}`}
+          >
+            <ArrowLeft size={20} />
           </button>
-          <h1 className="text-2xl font-bold tracking-tight">Account Settings</h1>
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight">Profile</h1>
+            <p className={`text-sm ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>Manage your account settings and preferences</p>
+          </div>
         </div>
 
-        <button 
-          onClick={() => setIsDarkMode(!isDarkMode)} 
-          className={`p-3 rounded-xl transition-all ${isDarkMode ? 'bg-[#1e1f20] text-yellow-400 hover:bg-[#333537]' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 shadow-sm'}`}
-        >
-          {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
+        <div className="flex gap-4">
+          <button 
+            onClick={() => setIsDarkMode(!isDarkMode)} 
+            className={`p-3 rounded-2xl transition-all active:rotate-12 ${isDarkMode ? 'bg-[#18181b] text-yellow-400 border border-white/5' : 'bg-white text-slate-600 border border-slate-200 shadow-sm'}`}
+          >
+            {isDarkMode ? <Sun size={22} /> : <Moon size={22} />}
+          </button>
+          <button 
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all font-bold text-sm"
+          >
+            <LogOut size={18} /> <span className="hidden md:inline">Sign Out</span>
+          </button>
+        </div>
       </div>
 
-      <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        <div className="lg:col-span-4">
-          <div className={`p-5 rounded-[32px] ${isDarkMode ? 'bg-[#1e1f20]' : 'bg-white border border-gray-200'} flex flex-col items-center justify-center text-center shadow-sm`}>
-            <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-blue-500 to-purple-500 flex items-center justify-center text-2xl font-bold text-white mb-2 shadow-md">
-              {userData.username[0]}
+        {/* Left Sidebar: Minimalist Profile Card */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className={`p-8 rounded-[40px] relative overflow-hidden ${isDarkMode ? 'bg-[#18181b] border border-white/5' : 'bg-white border border-slate-200 shadow-xl shadow-slate-200/50'}`}>
+            <div className="relative z-10 flex flex-col items-center text-center">
+              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-700 p-1 mb-6 shadow-2xl">
+                <div className={`w-full h-full rounded-full flex items-center justify-center text-4xl font-black text-white ${isDarkMode ? 'bg-[#18181b]' : 'bg-white'} border-4 border-transparent bg-clip-border`}>
+                  <span className="bg-gradient-to-br from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                    {userData.username?.[0]?.toUpperCase()}
+                  </span>
+                </div>
+              </div>
+              <h2 className="text-2xl font-bold mb-1">{userData.username}</h2>
+              <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter mb-8 ${isDarkMode ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
+                <CheckCircle size={12} /> {userData.role || 'User'} • {userData.membership_name || 'Basic'}
+              </div>
+              
+              <button 
+                onClick={handleEditToggle}
+                className={`w-full py-4 rounded-2xl font-bold text-sm transition-all active:scale-95 flex items-center justify-center gap-3 ${isDarkMode ? 'bg-white text-black hover:bg-slate-200' : 'bg-slate-900 text-white hover:bg-slate-800 shadow-lg'}`}
+              >
+                <User size={18} /> {isEditing ? 'Cancel Editing' : 'Edit Account'}
+              </button>
             </div>
-            <h2 className="text-lg font-bold leading-tight">{userData.username}</h2>
-            <p className="text-[10px] text-gray-500 mb-4 uppercase tracking-wider font-bold">Premium Member</p>
-            <button 
-              onClick={handleEditToggle} // Using the new scroll toggle
-              className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-500 transition-all active:scale-95 shadow-sm"
-            >
-              {isEditing ? 'View Profile' : 'Edit Profile'}
-            </button>
           </div>
 
-          <div className={`p-6 rounded-[32px] mt-6 ${isDarkMode ? 'bg-[#1e1f20]' : 'bg-white border border-gray-200 shadow-sm'}`}>
-            <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-              <Cpu size={16} className="text-purple-400" /> AI Model Access
+          <div className={`p-8 rounded-[40px] ${isDarkMode ? 'bg-[#18181b] border border-white/5' : 'bg-white border border-slate-200 shadow-lg shadow-slate-200/50'}`}>
+            <h3 className={`text-xs font-bold uppercase tracking-widest mb-6 flex items-center gap-3 ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+              <Cpu size={18} className="text-indigo-500" /> Active Models
             </h3>
-            <div className="flex flex-wrap gap-2">
-              {userData.modelAccess.map((model, i) => (
-                <span key={i} className={`px-4 py-1.5 rounded-full text-[10px] font-bold border ${isDarkMode ? 'bg-[#131314] border-gray-800' : 'bg-gray-100 border-gray-200'}`}>
+            <div className="grid grid-cols-1 gap-3">
+              {['DeepSeek R1', 'HuggingFace GTE', 'Healthcare RAG'].map((model, i) => (
+                <div key={i} className={`px-5 py-3 rounded-2xl text-xs font-bold border transition-all ${isDarkMode ? 'bg-[#09090b] border-white/5 hover:border-indigo-500/50' : 'bg-slate-50 border-slate-200 hover:border-indigo-300'}`}>
                   {model}
-                </span>
+                </div>
               ))}
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-8 space-y-6">
-          <div className={`p-6 rounded-[32px] ${isDarkMode ? 'bg-[#1e1f20]' : 'bg-white border border-gray-200 shadow-sm'}`}>
-            <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-              <User size={16} className="text-blue-400" /> Personal Information
+        {/* Right Content Area: Modern Form UI */}
+        <div className="lg:col-span-8 space-y-8">
+          
+          <div className={`p-10 rounded-[40px] ${isDarkMode ? 'bg-[#18181b] border border-white/5' : 'bg-white border border-slate-200 shadow-xl shadow-slate-200/50'}`}>
+            <h3 className={`text-xs font-bold uppercase tracking-widest mb-10 flex items-center gap-3 ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+              <ShieldCheck size={20} className="text-emerald-500" /> Personal Details
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="md:col-span-2">
-                <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Full Name</label>
+                <label className={`text-xs font-bold mb-3 block ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Display Name</label>
                 <input 
                   type="text" 
                   disabled={!isEditing}
                   value={isEditing ? newName : userData.username}
                   onChange={(e) => setNewName(e.target.value)}
-                  className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${isDarkMode ? 'bg-[#131314] border-gray-800' : 'bg-gray-50 border-gray-200'} focus:outline-none focus:border-blue-500 transition-all text-sm`}
+                  className={`w-full px-6 py-4 rounded-2xl border transition-all text-sm font-medium focus:ring-4 focus:ring-blue-500/20 outline-none ${isDarkMode ? 'bg-[#09090b] border-white/5 text-white placeholder-slate-700' : 'bg-slate-50 border-slate-200 text-slate-900'}`}
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Email</label>
-                <input type="text" disabled value={userData.email} className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${isDarkMode ? 'bg-[#131314]/50 border-gray-800' : 'bg-gray-100 border-gray-200'} cursor-not-allowed text-sm opacity-70`} />
+                <label className={`text-xs font-bold mb-3 block ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Email</label>
+                <div className={`flex items-center gap-4 px-6 py-4 rounded-2xl border ${isDarkMode ? 'bg-[#09090b]/50 border-white/5 text-slate-500' : 'bg-slate-100 border-slate-200 text-slate-400'}`}>
+                  <Mail size={18} /> <span className="text-sm font-medium">{userData.email}</span>
+                </div>
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Phone</label>
-                <input type="text" disabled value={userData.phone} className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${isDarkMode ? 'bg-[#131314]/50 border-gray-800' : 'bg-gray-100 border-gray-200'} cursor-not-allowed text-sm opacity-70`} />
+                <label className={`text-xs font-bold mb-3 block ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Phone</label>
+                <div className={`flex items-center gap-4 px-6 py-4 rounded-2xl border ${isDarkMode ? 'bg-[#09090b]/50 border-white/5 text-slate-500' : 'bg-slate-100 border-slate-200 text-slate-400'}`}>
+                  <Phone size={18} /> <span className="text-sm font-medium">{userData.phone || "Not Linked"}</span>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* --- 4. Added securitySectionRef to this Div --- */}
           {isEditing && (
             <div 
               ref={securitySectionRef} 
-              className={`p-6 rounded-[32px] border-2 border-blue-500/30 ${isDarkMode ? 'bg-[#1e1f20]' : 'bg-white shadow-sm'} animate-reveal`}
+              className={`p-10 rounded-[40px] border-2 border-blue-500/30 animate-all ${isDarkMode ? 'bg-[#18181b]' : 'bg-white shadow-2xl shadow-blue-500/10'}`}
             >
-              <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                <Lock size={16} className="text-purple-400" /> Security Settings
+              <h3 className={`text-xs font-bold uppercase tracking-widest mb-10 flex items-center gap-3 ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                <Lock size={20} className="text-rose-500" /> Security
               </h3>
-              <div className="space-y-4">
-                <input type="password" placeholder="Old Password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} className={`w-full px-4 py-2.5 rounded-xl border ${isDarkMode ? 'bg-[#131314] border-gray-800' : 'bg-gray-50 border-gray-200'} text-sm`} />
-                <div className="flex gap-2">
-                    <input type="password" placeholder="New Password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={`flex-grow px-4 py-2.5 rounded-xl border ${isDarkMode ? 'bg-[#131314] border-gray-800' : 'bg-gray-50 border-gray-200'} text-sm`} />
-                    <button onClick={handleSendOtp} className="px-4 bg-purple-600 text-white rounded-xl text-[10px] font-bold">Get OTP</button>
-                </div>
-                {showOtpField && (
-                    <input type="text" placeholder="Enter OTP from Email" value={otp} onChange={(e) => setOtp(e.target.value)} className={`w-full px-4 py-2.5 rounded-xl border border-blue-500 ${isDarkMode ? 'bg-[#131314]' : 'bg-white'} text-sm`} />
-                )}
-                {/* <button onClick={handleUpdateProfile} className="w-full py-3 bg-white text-black text-sm font-bold rounded-full mt-4 active:scale-95 transition-transform">Save Changes</button> */}
-              <button 
-                onClick={handleUpdateProfile} 
-                className={`w-full py-3 text-sm font-bold rounded-full mt-4 active:scale-95 transition-all duration-300 border-2 shadow-lg flex items-center justify-center gap-2
-                    ${isDarkMode 
-                    ? 'bg-white text-black border-transparent hover:bg-transparent hover:text-white hover:border-blue-500 shadow-blue-500/10' 
-                    : 'bg-[#131314] text-white border-transparent hover:bg-white hover:text-black hover:border-blue-600 shadow-gray-400'
-                    }`}
+              <div className="space-y-6">
+                <input 
+                  type="password" 
+                  placeholder="Current Password" 
+                  value={oldPassword} 
+                  onChange={(e) => setOldPassword(e.target.value)} 
+                  className={`w-full px-6 py-4 rounded-2xl border outline-none focus:ring-4 focus:ring-blue-500/20 ${isDarkMode ? 'bg-[#09090b] border-white/5' : 'bg-slate-50 border-slate-200'}`} 
+                />
+                <input 
+                  type="password" 
+                  placeholder="New Password" 
+                  value={newPassword} 
+                  onChange={(e) => setNewPassword(e.target.value)} 
+                  className={`w-full px-6 py-4 rounded-2xl border outline-none focus:ring-4 focus:ring-blue-500/20 ${isDarkMode ? 'bg-[#09090b] border-white/5' : 'bg-slate-50 border-slate-200'}`} 
+                />
+                <button 
+                  onClick={handleUpdateProfile} 
+                  className="w-full py-5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-2xl transition-all shadow-xl shadow-blue-500/20 active:scale-[0.98]"
                 >
-                Save Changes
+                  Save Changes
                 </button>
               </div>
             </div>
-
-            
           )}
 
           {!isEditing && (
-            <div className={`p-6 rounded-[32px] ${isDarkMode ? 'bg-[#1e1f20]' : 'bg-white border border-gray-200 shadow-sm'}`}>
-              <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                <CreditCard size={16} className="text-yellow-400" /> Payment History
+            <div className={`p-10 rounded-[40px] ${isDarkMode ? 'bg-[#18181b] border border-white/5' : 'bg-white border border-slate-200 shadow-xl shadow-slate-200/50'}`}>
+              <h3 className={`text-xs font-bold uppercase tracking-widest mb-8 flex items-center gap-3 ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                <CreditCard size={20} className="text-amber-500" /> Billing History
               </h3>
-              <div className="space-y-3">
-                {[
-                  { date: 'Feb 01, 2026', plan: 'Pro Monthly', price: '$20.00' },
-                  { date: 'Jan 01, 2026', plan: 'Pro Monthly', price: '$20.00' },
-                  { date: 'Dec 01, 2025', plan: 'Starter Kit', price: '$10.00' }
-                ].map((pay, i) => (
-                  <div key={i} className={`flex justify-between items-center p-3 rounded-2xl ${isDarkMode ? 'bg-[#131314]' : 'bg-gray-50'}`}>
-                    <div>
-                      <p className="text-xs font-bold">{pay.plan}</p>
-                      <p className="text-[10px] text-gray-500">{pay.date}</p>
-                    </div>
-                    <span className="text-xs font-bold text-green-500">{pay.price}</span>
-                  </div>
-                ))}
+              <div className="space-y-4">
+                <div className={`flex justify-between items-center p-6 rounded-[28px] ${isDarkMode ? 'bg-[#09090b]' : 'bg-slate-50 border border-slate-100'}`}>
+                   <div className="flex items-center gap-4">
+                      <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-500">
+                        <CheckCircle size={20} />
+                      </div>
+                      <div>
+                        <p className="font-bold text-sm">Health Pro Membership</p>
+                        <p className={`text-xs ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>Billed on {new Date(userData.last_login).toLocaleDateString()}</p>
+                      </div>
+                   </div>
+                   <div className="text-right">
+                      <p className="font-black text-sm">$19.99</p>
+                      <span className="text-[10px] font-bold text-emerald-500 uppercase">Paid</span>
+                   </div>
+                </div>
               </div>
             </div>
           )}
+
         </div>
       </div>
     </div>

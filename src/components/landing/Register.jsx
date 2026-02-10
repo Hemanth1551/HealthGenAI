@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Eye, ArrowUp, LayoutTemplate } from 'lucide-react';
 import img from '../../assets/aistudio.png'
 import { useNavigate } from 'react-router-dom';
+import toast, { Toaster } from 'react-hot-toast';
 
 
 const RegisterPage = () => {
@@ -12,6 +13,7 @@ const RegisterPage = () => {
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [phone, setPhone] = useState("");
     const [loading, setLoading] = useState(false);
 
     // --- API CALLING FUNCTION ---
@@ -22,11 +24,12 @@ const RegisterPage = () => {
     const userData = {
       username: username,
       email: email,
-      password: password
+      password: password,
+      phone: phone
     };
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/register/', {
+      const response = await fetch('https://gen-ai-backend-xi.vercel.app/api/register/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -37,14 +40,20 @@ const RegisterPage = () => {
       const data = await response.json();
 
       if (response.ok) {
-        alert("Registration Successful!");
-        navigate('/login');
+
+        toast.success("Registration Successful!");
+        
+        setTimeout(() => {
+            navigate('/login');
+        }, 1500);
       } else {
-        alert(data.error || "Registration Failed");
+        toast.error(data.error || "Registration Failed");
       }
     } catch (error) {
       console.error("Error:", error);
-      alert("Backend server is not running");
+      // alert("Backend server is not running");
+      toast.error("Backend server is not running");
+
     } finally {
       setLoading(false);
     }
@@ -53,6 +62,7 @@ const RegisterPage = () => {
 
   return (
     <div className="bg-[#0a0a0b] text-white font-sans min-h-screen flex items-center justify-center p-4 w-full">
+      <Toaster position="top-center" reverseOrder={true} />
       {/* Animation & Custom Gradient Styles */}
       <style>{`
         @keyframes fadeIn {
@@ -106,6 +116,18 @@ const RegisterPage = () => {
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
+                className="w-full bg-[#161618] border border-gray-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500/50 transition-all placeholder-gray-600" 
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 ml-1">Phone number</label>
+              <input 
+                placeholder="Enter your number" 
+                type="text" 
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
                 className="w-full bg-[#161618] border border-gray-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500/50 transition-all placeholder-gray-600" 
               />
             </div>
